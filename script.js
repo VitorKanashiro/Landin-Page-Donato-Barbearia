@@ -105,6 +105,122 @@
   lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
 
+  /* ── Carrossel da galeria ── */
+  const track = document.getElementById('carousel-track');
+  const nextButton = document.getElementById('carousel-next');
+  const prevButton = document.getElementById('carousel-prev');
+  const dotsContainer = document.getElementById('carousel-dots');
+
+  if (track && nextButton && prevButton && dotsContainer) {
+    const slides = Array.from(track.children);
+    const dots = Array.from(dotsContainer.children);
+
+    let currentIndex = 0;
+    let autoplayTimer = null;
+    const autoplayDelay = 4000; // 4 segundos
+
+    const updateCarousel = (index) => {
+      // Limites circulares
+      if (index < 0) index = slides.length - 1;
+      if (index >= slides.length) index = 0;
+      
+      currentIndex = index;
+
+      // Deslocar o track
+      track.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+      // Atualizar classes dos slides
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle('active', idx === currentIndex);
+      });
+
+      // Atualizar dots
+      dots.forEach((dot, idx) => {
+        const isActive = idx === currentIndex;
+        dot.classList.toggle('active', isActive);
+        dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    };
+
+    const startAutoplay = () => {
+      stopAutoplay();
+      autoplayTimer = setInterval(() => {
+        updateCarousel(currentIndex + 1);
+      }, autoplayDelay);
+    };
+
+    const stopAutoplay = () => {
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+      }
+    };
+
+    // Event Listeners dos botões
+    nextButton.addEventListener('click', () => {
+      updateCarousel(currentIndex + 1);
+      startAutoplay();
+    });
+
+    prevButton.addEventListener('click', () => {
+      updateCarousel(currentIndex - 1);
+      startAutoplay();
+    });
+
+    // Event Listeners dos dots
+    dotsContainer.addEventListener('click', (e) => {
+      const dot = e.target.closest('.carousel-dot');
+      if (!dot) return;
+      const targetIdx = dots.indexOf(dot);
+      updateCarousel(targetIdx);
+      startAutoplay();
+    });
+
+    // Pausa no Hover/Focus
+    const carouselWrapper = document.querySelector('.galeria-carousel-wrapper');
+    if (carouselWrapper) {
+      carouselWrapper.addEventListener('mouseenter', stopAutoplay);
+      carouselWrapper.addEventListener('mouseleave', startAutoplay);
+      carouselWrapper.addEventListener('focusin', stopAutoplay);
+      carouselWrapper.addEventListener('focusout', startAutoplay);
+    }
+
+    // Inicializar Autoplay
+    startAutoplay();
+
+    // Touch Swipe Support (Incrível para celular!)
+    let startX = 0;
+    let currentX = 0;
+    let isSwiping = false;
+
+    track.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      isSwiping = true;
+      stopAutoplay();
+    }, { passive: true });
+
+    track.addEventListener('touchmove', (e) => {
+      if (!isSwiping) return;
+      currentX = e.touches[0].clientX;
+    }, { passive: true });
+
+    track.addEventListener('touchend', (e) => {
+      if (!isSwiping) return;
+      isSwiping = false;
+      const diffX = startX - currentX;
+      
+      // Threshold de 40px para mudar de slide
+      if (Math.abs(diffX) > 40) {
+        if (diffX > 0) {
+          updateCarousel(currentIndex + 1);
+        } else {
+          updateCarousel(currentIndex - 1);
+        }
+      }
+      startAutoplay();
+    });
+  }
+
   /* ── Active nav link on scroll ── */
   const sections = document.querySelectorAll('section[id]');
   const navLinks  = document.querySelectorAll('.nav-links a');
